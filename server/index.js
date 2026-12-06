@@ -13,7 +13,15 @@ const donationSelect = `SELECT d.*, donor.name AS donor_name, rider.name AS assi
   LEFT JOIN users rider ON rider.id = d.assigned_rider
   LEFT JOIN users ngo ON ngo.id = d.assigned_ngo`
 
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || 'http://localhost:5173' }))
+const allowedOrigins = (process.env.CLIENT_ORIGINS || process.env.CLIENT_ORIGIN || 'http://localhost:5173')
+  .split(',').map(origin => origin.trim()).filter(Boolean)
+app.use(cors({
+  origin(origin, callback) {
+    // Requests without an Origin header include local scripts and health checks.
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true)
+    return callback(null, false)
+  },
+}))
 app.use(express.json())
 app.get('/api/health', async (_req, res) => {
   try { await pool.query('SELECT 1'); res.json({ status: 'ok', database: 'connected' }) }

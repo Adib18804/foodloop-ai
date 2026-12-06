@@ -49,6 +49,33 @@ npm run dev
 
 Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Vite proxies `/api` to the Express server on port 4000; set `VITE_API_BASE` only when using a different deployment setup.
 
+## Deploy to Vercel
+
+The repository contains two Vercel projects: the React frontend (`client`) and the Express API (`server`). They can both be imported from this same GitHub repository. The hosted app also needs a hosted PostgreSQL database; the PostgreSQL service on your computer is not reachable by Vercel.
+
+1. Create a hosted PostgreSQL database using a Vercel Marketplace provider such as Neon, or another PostgreSQL provider. Copy its SSL-enabled connection string and run `server/schema.sql` and `server/seed.js` against that database. For example, with `psql` and a connection string in `$env:DATABASE_URL`:
+
+   ```powershell
+   $env:DATABASE_URL = "YOUR_HOSTED_POSTGRES_CONNECTION_STRING"
+   psql $env:DATABASE_URL -f server/schema.sql
+   cd server
+   npm install
+   npm run seed
+   ```
+
+2. In Vercel, import `Adib18804/foodloop-ai` and set the **Root Directory** to `server` for the API project. Vercel detects the Express app from `index.js`. Add these Production environment variables to the API project:
+
+   - `DATABASE_URL`: the hosted PostgreSQL SSL connection string
+   - `CLIENT_ORIGIN`: the deployed frontend URL, such as `https://foodloop-client.vercel.app` (no trailing slash)
+
+   Deploy the API, then copy its production URL. Verify it by opening `<API_URL>/api/health` and checking for `{"status":"ok","database":"connected"}`.
+
+3. Create another Vercel project from the same repository and set its **Root Directory** to `client`. Vercel uses `npm run build` and `dist` for the Vite app. Add the Production environment variable `VITE_API_BASE` with the API origin from step 2, for example `https://foodloop-api.vercel.app` (no trailing slash), then deploy.
+
+4. If Vercel assigned a different frontend URL, update `CLIENT_ORIGIN` in the API project's Production environment and redeploy the API. When code changes are pushed to `main`, Vercel will build connected projects from the updated commit.
+
+The demo credentials in this repository are public and are only suitable for a demo database. Do not put real user data or production credentials in the seeded demo accounts.
+
 ## Sign in
 
 The seed accounts all use `foodloop-demo` as the local password:
